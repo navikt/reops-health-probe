@@ -1,9 +1,9 @@
 import { runProbe, startProbe } from "./src/lib/runner";
 import { registerProbe } from "./src/lib/state";
-import { innblikkPipelineProbe } from "./src/probes/innblikk-pipeline";
+import { getInnblikkPipelineProbes } from "./src/probes/innblikk-pipeline";
 import { log } from "./src/lib/log";
 
-const probes = [innblikkPipelineProbe];
+const probes = getInnblikkPipelineProbes();
 
 /**
  * Called once at server startup via instrumentation.ts.

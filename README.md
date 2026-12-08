@@ -25,6 +25,10 @@ Each probe injects a uniquely identifiable event, waits for the pipeline to proc
 
 Tests the Innblikk → BigQuery pipeline. Sends an event via the Innblikk proxy and verifies it appears in BigQuery.
 
+### `innblikk-pipeline-test`
+
+Runs alongside the regular probe in `gcp-dev` and checks the test proxy independently, with its own dashboard history, metrics, and alerts.
+
 ## Metrics
 
 Exposed at `:9091/metrics` in Prometheus text format.
@@ -60,6 +64,16 @@ The soft threshold and window size are defined in `src/lib/alert-policy.ts`. Win
 The dashboard's **Test Slack alerts** menu includes **Simulate QoS warning**, alongside failure, recovery, and throttle simulations. It sends the real warning template marked **Test**, with synthetic counts of 3 unconfirmed checks out of 100. This simulation sends immediately, even outside working hours, without changing probe history or live alert state.
 
 Probe targets (URLs, project IDs, table names) are hardcoded in each probe file. To change them, edit the probe directly.
+
+`ENVIRONMENT` selects which Innblikk probes run:
+
+| Value | Probe | Ingress | BigQuery project |
+|---|---|---|---|
+| `prod` / `production` | `innblikk-pipeline` | `https://reops-event-proxy.nav.no` | `team-researchops-prod-01d6` |
+| `dev` | `innblikk-pipeline` | `https://reops-event-proxy.ekstern.dev.nav.no` | `team-researchops-dev-4396` |
+| `dev` | `innblikk-pipeline-test` | `https://reops-event-proxy-test.ekstern.dev.nav.no` | `team-researchops-dev-4396` |
+
+Each ingress receives events at `/api/send`. With `ENVIRONMENT` unset or unrecognized, both dev probes run. Values are case-insensitive.
 
 ## Development
 
@@ -154,7 +168,7 @@ export const myProbe: Probe = {
 ```ts
 import { myProbe } from "./src/probes/my-probe";
 
-const probes = [innblikkPipelineProbe, myProbe];
+const probes = [...getInnblikkPipelineProbes(), myProbe];
 ```
 
 ## License
