@@ -14,30 +14,37 @@ const ENVIRONMENT_CONFIG = {
   prod: {
     ingressUrl: "https://reops-event-proxy.nav.no",
     bqProject: "team-researchops-prod-01d6",
+    websiteId: "8f25f313-f86f-44fa-aef3-0b0dc1fc480a",
   },
   dev: {
     ingressUrl: "https://reops-event-proxy.ekstern.dev.nav.no",
     bqProject: "team-researchops-dev-4396",
+    websiteId: "aa53f050-7caa-4873-9d0d-d746f8fef256",
   },
   test: {
     ingressUrl: "https://reops-event-proxy-test.ekstern.dev.nav.no",
     bqProject: "team-researchops-dev-4396",
+    websiteId: "9b76cfb2-0c31-4898-b109-c9c1ebf721fc",
   },
 };
 
-const WEBSITE_ID = "8f25f313-f86f-44fa-aef3-0b0dc1fc480a";
 const BQ_DATASET = "umami_views";
 const BQ_VIEW = "event_data";
 
-const INGRESS_PAYLOAD = (probeId: string) => ({
+const INGRESS_PAYLOAD = (websiteId: string, probeId: string) => ({
   type: "event",
   payload: {
-    website: WEBSITE_ID,
+    website: websiteId,
     data: { probe_id: probeId },
   },
 });
 
-async function sendProbeEvent(url: string, probeId: string, signal: AbortSignal) {
+async function sendProbeEvent(
+  url: string,
+  websiteId: string,
+  probeId: string,
+  signal: AbortSignal,
+) {
   return fetchWithRetry({
     url,
     method: "POST",
@@ -45,13 +52,14 @@ async function sendProbeEvent(url: string, probeId: string, signal: AbortSignal)
       "Content-Type": "application/json",
       "X-Opt-Out-Filters": "uuid",
     },
-    body: JSON.stringify(INGRESS_PAYLOAD(probeId)),
+    body: JSON.stringify(INGRESS_PAYLOAD(websiteId, probeId)),
     signal,
   });
 }
 
 async function checkBigQuery(
   bqProject: string,
+  websiteId: string,
   probeId: string,
   sentAt: number,
 ): Promise<{ found: boolean; requestSummary: string; query: string }> {
@@ -68,7 +76,7 @@ async function checkBigQuery(
       AND param.string_value = @probe_id
   `;
   const result = await bqQuery(bqProject, query, [
-    { name: "website_id", type: "STRING", value: WEBSITE_ID },
+    { name: "website_id", type: "STRING", value: websiteId },
     {
       name: "sent_at",
       type: "TIMESTAMP",
@@ -86,7 +94,7 @@ async function checkBigQuery(
 
 const createPipelineProbe = (
   name: string,
-  { ingressUrl, bqProject }: { ingressUrl: string; bqProject: string },
+  { ingressUrl, bqProject, websiteId }: { ingressUrl: string; bqProject: string; websiteId: string },
 ): Probe => ({
   name,
   schedule: { type: "interval", ms: 30_000 },
@@ -96,7 +104,7 @@ const createPipelineProbe = (
     const start = Date.now();
 
     const url = `${ingressUrl}/api/send`;
-    const ingress = await sendProbeEvent(url, probeId, signal);
+    const ingress = await sendProbeEvent(url, websiteId, probeId, signal);
     const ingressDetails = ingress.requestSummary;
 
     if (ingress.statusCode < 200 || ingress.statusCode >= 300) {
@@ -157,7 +165,7 @@ const createPipelineProbe = (
         );
       });
 
-      lastBq = await checkBigQuery(bqProject, probeId, start);
+      lastBq = await checkBigQuery(bqProject, websiteId, probeId, start);
       const durationMs = Date.now() - start;
 
       if (lastBq.found) {
