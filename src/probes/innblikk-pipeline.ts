@@ -14,21 +14,23 @@ const ENVIRONMENT_CONFIG = {
   prod: {
     ingressUrl: "https://reops-event-proxy.nav.no",
     bqProject: "team-researchops-prod-01d6",
+    bqDataset: "umami_views",
     websiteId: "8f25f313-f86f-44fa-aef3-0b0dc1fc480a",
   },
   dev: {
     ingressUrl: "https://reops-event-proxy.ekstern.dev.nav.no",
     bqProject: "team-researchops-dev-4396",
+    bqDataset: "umami_views",
     websiteId: "aa53f050-7caa-4873-9d0d-d746f8fef256",
   },
   test: {
     ingressUrl: "https://reops-event-proxy-test.ekstern.dev.nav.no",
     bqProject: "team-researchops-dev-4396",
+    bqDataset: "umami_views_test",
     websiteId: "9b76cfb2-0c31-4898-b109-c9c1ebf721fc",
   },
 };
 
-const BQ_DATASET = "umami_views";
 const BQ_VIEW = "event_data";
 
 const INGRESS_PAYLOAD = (websiteId: string, probeId: string) => ({
@@ -59,6 +61,7 @@ async function sendProbeEvent(
 
 async function checkBigQuery(
   bqProject: string,
+  bqDataset: string,
   websiteId: string,
   probeId: string,
   sentAt: number,
@@ -68,7 +71,7 @@ async function checkBigQuery(
   // event_parameters is a REPEATED RECORD; UNNEST to search within it.
   const query = `
     SELECT COUNT(*) AS cnt
-    FROM \`${bqProject}.${BQ_DATASET}.${BQ_VIEW}\`,
+    FROM \`${bqProject}.${bqDataset}.${BQ_VIEW}\`,
     UNNEST(event_parameters) AS param
     WHERE website_id = @website_id
       AND created_at >= @sent_at
@@ -94,7 +97,7 @@ async function checkBigQuery(
 
 const createPipelineProbe = (
   name: string,
-  { ingressUrl, bqProject, websiteId }: { ingressUrl: string; bqProject: string; websiteId: string },
+  { ingressUrl, bqProject, bqDataset, websiteId }: { ingressUrl: string; bqProject: string; bqDataset: string; websiteId: string },
 ): Probe => ({
   name,
   schedule: { type: "interval", ms: 30_000 },
@@ -165,7 +168,7 @@ const createPipelineProbe = (
         );
       });
 
-      lastBq = await checkBigQuery(bqProject, websiteId, probeId, start);
+      lastBq = await checkBigQuery(bqProject, bqDataset, websiteId, probeId, start);
       const durationMs = Date.now() - start;
 
       if (lastBq.found) {

@@ -67,11 +67,11 @@ Probe targets (URLs, project IDs, table names) are hardcoded in each probe file.
 
 `ENVIRONMENT` selects which Innblikk probes run:
 
-| Value | Probe | Ingress | BigQuery project |
-|---|---|---|---|
-| `prod` / `production` | `innblikk-pipeline` | `https://reops-event-proxy.nav.no` | `team-researchops-prod-01d6` |
-| `dev` | `innblikk-pipeline` | `https://reops-event-proxy.ekstern.dev.nav.no` | `team-researchops-dev-4396` |
-| `dev` | `innblikk-pipeline-test` | `https://reops-event-proxy-test.ekstern.dev.nav.no` | `team-researchops-dev-4396` |
+| Value | Probe | Ingress | BigQuery project | BigQuery view |
+|---|---|---|---|---|
+| `prod` / `production` | `innblikk-pipeline` | `https://reops-event-proxy.nav.no` | `team-researchops-prod-01d6` | `umami_views.event_data` |
+| `dev` | `innblikk-pipeline` | `https://reops-event-proxy.ekstern.dev.nav.no` | `team-researchops-dev-4396` | `umami_views.event_data` |
+| `dev` | `innblikk-pipeline-test` | `https://reops-event-proxy-test.ekstern.dev.nav.no` | `team-researchops-dev-4396` | `umami_views_test.event_data` |
 
 Each ingress receives events at `/api/send`. With `ENVIRONMENT` unset or unrecognized, both dev probes run. Values are case-insensitive.
 
